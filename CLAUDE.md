@@ -77,7 +77,7 @@ Checkout shows the rule rather than applying it silently:
 ### Checkout & payments
 
 There is no third-party courier lookup, map picker, or per-provider selection.
-Delivery is flat and city-based; the shared
+Delivery is flat, by city and (in Tbilisi) by district / suburb; the shared
 math lives in `src/utils/pricing.js` (`courierDeliveryInfo`,
 `pickupReadyLabel`) and mirrors the backend's
 `app/delivery.py` — that backend file is authoritative, this is only for the
@@ -86,28 +86,32 @@ instant UI preview.
 | Rule | Value |
 |---|---|
 | Minimum order amount | No store-wide minimum; the cart must be nonempty |
-| Courier — Tbilisi | 5₾, free at ≥50₾ |
-| Courier — region | 7₾, free at ≥70₾ |
+| Courier — Tbilisi district | 6₾, free at ≥50₾ |
+| Courier — Tbilisi suburb | 8₾, free at ≥70₾ |
+| Courier — other city | 8₾, free at ≥70₾ |
+| Courier — village | 13₾, free at ≥70₾ |
 | Pickup | Always free. Ready today by 20:30 if ordered before 18:00 (Asia/Tbilisi), else next business day. |
-| Courier payment | Card only, prepaid — no cash on delivery. |
-| Pickup payment | Customer's choice: card (prepaid) or on-site (pay when collecting). |
+| Payment | Card only, prepaid on the site, for courier and pickup (pay on site switched off 2026-11-27). |
 
 `src/components/Checkout/Checkout.jsx` handles the full checkout flow:
 - Delivery options: `storePickup` or `courierDelivery`. `courierDelivery` renders
-  `DeliverySection` — a plain city `<select>` + address/hallway/floor/apartment
-  text inputs (no map, no courier-provider picker).
-- The payment-method `<select>` (card / on-site) only appears for `storePickup`;
-  for `courierDelivery` it's forced to `card` and hidden.
+  `DeliverySection` — a city `<select>` + address/hallway/floor/apartment text inputs
+  (no map, no courier-provider picker). When the city is Tbilisi,
+  `DistrictSelect` (searchable, in-flow list; suburbs grouped at the bottom) is
+  required and sends `delivery.district`. Lists live in
+  `src/utils/tbilisiDistricts.js` and mirror the backend's `app/delivery.py`
+  (change both together; suburbs only on the owner's word). A yellow note under the
+  address says the courier brings the order to the building entrance.
+- The product search lives in the navbar (`ProductSearchForm` inside `Navbar.jsx`;
+  second navbar row below 700px). The home hero and the catalogue landing have no
+  search of their own.
 - Promo codes are validated by `POST /promo-codes/validate` (debounced ~450 ms, re-run whenever the cart changes). If that call fails, it falls back to the public `GET /promo-codes` list and applies the same eligible-only rule locally. Only a code that actually validated is sent with the order. The promo field is hidden entirely for `storePickup`.
-- **Pickup + pay-by-card** and **courier** (always card) go through `POST
+- Every order (pickup and courier) goes through `POST
   /payments/bog/create` (Bank of Georgia), which returns a `redirect_url`; the
   user is hard-redirected to the BOG payment page. Result is handled at
   `/payment/result` (`PaymentResult` component).
-- **Pickup + pay-on-site** skips the bank entirely: `POST /orders` creates the
-  order immediately (`status: "placed"`), the cart is cleared, and a modal shows
-  the amount due plus the pickup-ready time from the response
-  (`pickup_ready_label`). An admin later marks it paid in
-  `src/admin/pages/orders/OrderHistory.jsx` once the customer pays in store.
+- Old pay-on-site (`cash_on_pickup`) orders are still marked paid by an admin in
+  `src/admin/pages/orders/OrderHistory.jsx`.
 - Small inline SVG icons (truck/store/clock/pin/card/warning) live in
   `src/components/Checkout/icons.jsx` — used instead of emoji throughout
   checkout, matching the plain CSS-Modules styling already used in this folder.
@@ -275,7 +279,7 @@ and robots remain. Edge validates pagination against the same inclusive API filt
 Explicit inactive products get API-backed 410/301; unverified products keep 200 and cannot be bought.
 Admin sync never offers deletion confirmation; preview downloads the backend dry-run report.
 This frontend requires the safety and category backend migrations. `/products` renders 11 main-category
-cards (1 / 2 / 3 per row), the all-category search, and featured-product rails (20 products each, 4 / 3 / 2 /
+cards (1 / 2 / 3 per row) and featured-product rails (20 products each, 4 / 3 / 2 /
 ~1.4 per view, arrows hide at the ends; "ყველას ნახვა" opens the group page with that subcategory selected);
 `/products/group/:mainSlug` renders a paginated group view with a "← ყველა კატეგორია" link. Subcategory
 icons are automatic (`src/components/catalog/SubcategoryIcon.jsx`: lucide icon per slug, colour per main

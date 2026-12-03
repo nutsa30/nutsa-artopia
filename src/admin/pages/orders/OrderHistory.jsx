@@ -104,19 +104,6 @@ const paymentMethodLabel = (method) => {
   return method || "—";
 };
 
-const isTbilisiCity = (city) => {
-  const lc = (city || "").trim().toLowerCase();
-  return lc === "tbilisi" || lc === "თბილისი";
-};
-
-// ქალაქზე დამოკიდებული ფიქსირებული ტარიფი
-const calcDeliveryDiscount = (subtotal, city) => {
-  const tbilisi = isTbilisiCity(city);
-  const baseFee = tbilisi ? 5 : 7;
-  const threshold = tbilisi ? 50 : 70;
-  return subtotal >= threshold ? baseFee : 0;
-};
-
 /* ---------- გრავირება ---------- */
 
 // Cloudinary-ს ორიგინალი ფაილი ჩამოსატვირთად (fl_attachment) — ფაილი არ იცვლება
@@ -530,7 +517,8 @@ const OrderHistory = () => {
                     {!loadingIds[o.id] && details[o.id] && (() => {
                       const d = details[o.id];
                       const subtotal = d.subtotal || 0;
-                      const delivDisc = calcDeliveryDiscount(subtotal, d.customer?.city);
+                      // ბექი ითვლის: ახალ შეკვეთას თავისი ტარიფი აქვს შენახული
+                      const delivDisc = Number(d.delivery_discount || 0);
                       const couponDisc = d.coupon?.discount || 0;
                       const isCourierDetail = d.delivery_method === "courier";
                       const isPickupDetail = d.delivery_method === "pickup";
@@ -588,6 +576,12 @@ const OrderHistory = () => {
                               {isCourierDetail && (
                                 <>
                                   <div><span>ქალაქი:</span> {d.customer?.city || "—"}</div>
+                                  {d.delivery_district && (
+                                    <div>
+                                      <span>რაიონი / უბანი:</span> <b>{d.delivery_district}</b>
+                                      {d.delivery_is_suburb && " (გარეუბანი)"}
+                                    </div>
+                                  )}
                                   <div><span>მიტანის მისამართი:</span> {d.customer?.address || "—"}</div>
                                   {d.delivery_address_comment && (
                                     <div><span>სადარბ. / სართ. / ბინა:</span> {d.delivery_address_comment}</div>

@@ -1,5 +1,4 @@
 import styles from "./HomePage.module.css";
-import ProductSearchForm from "../components/search/ProductSearchForm";
 import HomeCarousel from "../components/home/HomeCarousel";
 import HomeSaleProducts from "../components/home/HomeSaleProducts";
 import HomeNewProducts from "../components/home/HomeNewProducts";
@@ -27,20 +26,10 @@ export default function HomePage() {
       <section className={`${styles.section} ${styles.heroSection}`}>
         {/* ჩატვირთვისას იმავე ზომის ადგილი იჯავშნება, რაც carousel-ს აქვს (16:9) —
             ქვემოთ მდებარე სექციები აღარ „ხტება" (CLS) */}
-        {loading && homeImages.length === 0 && (
-          <div className={styles.carouselPlaceholder}>
-            <ProductSearchForm overlapHero />
-          </div>
-        )}
+        {loading && homeImages.length === 0 && <div className={styles.carouselPlaceholder} />}
         {error && <div className={styles.error}>{error}</div>}
 
-        {homeImages.length > 0 && (
-          <HomeCarousel images={homeImages}>
-            <ProductSearchForm overlapHero />
-          </HomeCarousel>
-        )}
-
-        {!loading && homeImages.length === 0 && <ProductSearchForm />}
+        {homeImages.length > 0 && <HomeCarousel images={homeImages} />}
       </section>
       {/* Visible introduction and the page's primary heading. */}
       <header className={styles.homeIntro}>

@@ -1,35 +1,42 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import styles from "./ProductSearchForm.module.css";
 
-// ყველა კატეგორიაში ძიება → /products?search=<სიტყვა>. ერთი და იგივე ფორმა ჰოუმზე
-// (carousel-ზე გადაფარებით: overlapHero) და კატალოგის მთავარ გვერდზე.
-export default function ProductSearchForm({ overlapHero = false }) {
+// ძიების შედეგის მისამართი: /products?search=… (და მისი გვერდები)
+const resultsQuery = ({ pathname, search }) =>
+  /^\/products(\/page\/\d+)?\/?$/.test(pathname) ? new URLSearchParams(search).get("search") || "" : "";
+
+// ნავბარის ძიება ყველა კატეგორიაში → /products?search=<სიტყვა>
+export default function ProductSearchForm({ className = "", onFocus }) {
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
+  const location = useLocation();
+  const fromUrl = resultsQuery(location);
+  const [query, setQuery] = useState(fromUrl);
+
+  // ველი ყოველთვის გვერდს ემთხვევა: შედეგებზე საძიებო სიტყვაა, სხვა გვერდზე — ცარიელი
+  useEffect(() => { setQuery(fromUrl); }, [fromUrl, location.pathname]);
 
   const submit = (event) => {
     event.preventDefault();
     const value = query.trim();
     if (!value) return;
+    // ტელეფონზე კლავიატურა იხურება, შედეგები კი თავიდან ჩანს
+    event.currentTarget.querySelector("input")?.blur();
     navigate(`/products?search=${encodeURIComponent(value)}`);
+    try { window.scrollTo(0, 0); } catch { /* jsdom */ }
   };
 
   return (
-    <form className={`${styles.productSearch} ${overlapHero ? styles.overlapHero : ""}`} onSubmit={submit}
+    <form className={`${styles.productSearch} ${className}`} onSubmit={submit}
       role="search" aria-label="პროდუქტების ძიება">
-      <div className={styles.searchCopy}>
-        <span>იპოვე სწრაფად</span>
-        <strong>რას ეძებ?</strong>
-      </div>
-      <div className={styles.searchControl}>
-        <Search size={21} aria-hidden="true" />
-        <input type="search" value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="მოძებნე პროდუქტი..." aria-label="პროდუქტის დასახელება" />
-        <button type="submit" disabled={!query.trim()}>ძებნა</button>
-      </div>
+      <input type="search" value={query}
+        onChange={(event) => setQuery(event.target.value)} onFocus={onFocus}
+        placeholder="მოძებნე პროდუქტი..." aria-label="პროდუქტის დასახელება"
+        enterKeyHint="search" autoComplete="off" />
+      <button type="submit" disabled={!query.trim()} aria-label="ძებნა" title="ძებნა">
+        <Search size={17} aria-hidden="true" />
+      </button>
     </form>
   );
 }

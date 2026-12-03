@@ -1,7 +1,11 @@
 import React from "react";
 import s from "./DeliverySection.module.css";
-import { courierDeliveryInfo, isTbilisiCity, REGION_COURIER_FEE, VILLAGE_COURIER_FEE } from "../../utils/pricing";
-import { TruckIcon, PinIcon } from "./icons";
+import {
+  courierDeliveryInfo, isTbilisiCity, REGION_COURIER_FEE, SUBURB_COURIER_FEE, TBILISI_COURIER_FEE, VILLAGE_COURIER_FEE,
+} from "../../utils/pricing";
+import { isTbilisiDistrict } from "../../utils/tbilisiDistricts";
+import DistrictSelect from "./DistrictSelect";
+import { TruckIcon, PinIcon, InfoIcon } from "./icons";
 
 const CITIES_GE = [
   "თბილისი",
@@ -64,8 +68,9 @@ const CITIES_GE = [
 const fmt = (n) => Number(n ?? 0).toFixed(2);
 
 const DeliverySection = ({ delivery, onChange, subtotal = 0, hasEngraving = false }) => {
-  const info = courierDeliveryInfo(delivery.city, subtotal, hasEngraving, delivery.village);
+  const info = courierDeliveryInfo(delivery.city, subtotal, hasEngraving, delivery.village, delivery.district);
   const region = !isTbilisiCity(delivery.city || "თბილისი");
+  const needsDistrict = !region && !isTbilisiDistrict(delivery.district);
   const needed = Math.max(0, +(info.freeThreshold - subtotal).toFixed(2));
 
   return (
@@ -86,6 +91,10 @@ const DeliverySection = ({ delivery, onChange, subtotal = 0, hasEngraving = fals
           <option key={c} value={c}>{c}</option>
         ))}
       </select>
+
+      {!region && (
+        <DistrictSelect value={delivery.district || ""} onChange={(district) => onChange({ district })} />
+      )}
 
       {region && (
         <div className={s.placeRow} role="radiogroup" aria-label="მიწოდების ადგილი">
@@ -113,7 +122,12 @@ const DeliverySection = ({ delivery, onChange, subtotal = 0, hasEngraving = fals
         placeholder={region && delivery.village ? "სოფელი, ქუჩა, ნომერი" : "მისამართი (ქუჩა, ნომერი)"}
         value={delivery.address || ""}
         onChange={(e) => onChange({ address: e.target.value })}
+        aria-describedby="delivery-door-note"
       />
+      <p id="delivery-door-note" className={s.doorNote}>
+        <InfoIcon />
+        <span>გთხოვთ გაითვალისწინოთ, რომ კურიერი შეკვეთას მოიტანს სადარბაზომდე.</span>
+      </p>
 
       <div className={s.extraRow}>
         {[
@@ -131,7 +145,11 @@ const DeliverySection = ({ delivery, onChange, subtotal = 0, hasEngraving = fals
       </div>
 
       <div className={s.loadRow} style={{ justifyContent: "space-between", marginTop: 10 }}>
-        {info.waived ? (
+        {needsDistrict ? (
+          <span style={{ color: "#f1faee" }}>
+            <TruckIcon /> მიტანის საფასური დაითვლება რაიონის არჩევის შემდეგ: რაიონში {TBILISI_COURIER_FEE}₾, გარეუბანში {SUBURB_COURIER_FEE}₾
+          </span>
+        ) : info.waived ? (
           <span style={{ color: "#4ade80", fontWeight: 700 }}>
             <TruckIcon /> მიტანა უფასოა{" "}
             <span style={{ textDecoration: "line-through", color: "#94a3b8", fontWeight: 400 }}>
