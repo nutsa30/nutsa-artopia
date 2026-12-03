@@ -15,7 +15,6 @@ import NotFound from "../components/NotFound";
 import { catalogPath, pageNumber } from "../utils/canonical";
 import { catalogMeta, parseSubcategoryParam, subcategorySelectionMeta, PRODUCTS_PER_PAGE } from "../utils/catalogMeta";
 import CatalogLanding from "../components/catalog/CatalogLanding";
-import ProductSearchForm from "../components/search/ProductSearchForm";
 import SubcategoryIcon from "../components/catalog/SubcategoryIcon";
 import { readInitialData } from "../utils/initialData";
 import Breadcrumbs from "../components/Breadcrumbs";
@@ -430,11 +429,7 @@ const ProductsPage = () => {
         {selectedSub?.description && <p className="category-description">{selectedSub.description}</p>}
         {landingMode ? (
           catalogResolved ? (
-            <>
-              {/* ძიება ყველა კატეგორიაში — იგივე ფორმა, რაც ჰოუმზეა */}
-              <ProductSearchForm />
-              <CatalogLanding catalog={catalog} onAddToCart={handleAddToCart} onBuyNow={handleBuyNow} />
-            </>
+            <CatalogLanding catalog={catalog} onAddToCart={handleAddToCart} onBuyNow={handleBuyNow} />
           ) : (
             <div className={styles.landingSkeleton} aria-label="კატალოგი იტვირთება" aria-busy="true">
               <div className={styles.landingSkeletonTitle} />

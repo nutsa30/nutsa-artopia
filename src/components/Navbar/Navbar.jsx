@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Home, ShoppingBag, LetterText, MessagesSquare, PenTool, Palette, Menu, X, ShoppingCart } from "lucide-react";
 import { useCart } from "../CartContext/CartContext";
 import CartDropdown from "../CartContext/CartDropdown";
+import ProductSearchForm from "../search/ProductSearchForm";
 import { changeLanguage, loadGoogleTranslate } from "../../utils/googleTranslate";
 import geFlag from "../../assets/georgiaflag.webp";
 import enFlag from "../../assets/britishflag.webp";
@@ -85,6 +86,7 @@ export default function Navbar() {
         </Link>;
       })}
     </div>
+    <ProductSearchForm className={styles.search} onFocus={() => { setMenuOpen(false); setShowCartOpen(false); }} />
     <div className={styles.actions}>
       <div className={styles.langSwitcher} aria-busy={langBusy} onPointerEnter={() => loadGoogleTranslate().catch(() => {})}>
         <button type="button" onClick={() => changeLang('ka')} aria-label="ქართული" disabled={langBusy}><img src={geFlag} alt="" width="25" height="17" /></button>

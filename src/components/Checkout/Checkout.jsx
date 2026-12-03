@@ -19,6 +19,7 @@ import {
   isTbilisiCity,
   pickupReadyLabel,
 } from "../../utils/pricing";
+import { isTbilisiDistrict } from "../../utils/tbilisiDistricts";
 import {
   isEngravingItem,
   cartHasEngraving,
@@ -112,6 +113,7 @@ const Checkout = () => {
 
   const [delivery, setDelivery] = useState({
     city: "თბილისი",
+    district: "",
     village: false,
     address: "",
     hallway: "",
@@ -292,12 +294,18 @@ const Checkout = () => {
     };
   }, [cartItems]);
 
+  // თბილისში ტარიფი რაიონზეა დამოკიდებული: სანამ არ აურჩევიათ, საფასურს არ ვითვლით
+  const needsDistrict =
+    formData.deliveryOption === "courierDelivery" &&
+    isTbilisiCity(delivery.city) &&
+    !isTbilisiDistrict(delivery.district);
+
   const courierInfo = useMemo(
     () =>
-      formData.deliveryOption === "courierDelivery"
-        ? courierDeliveryInfo(delivery.city, subtotal, hasEngraving, delivery.village)
+      formData.deliveryOption === "courierDelivery" && !needsDistrict
+        ? courierDeliveryInfo(delivery.city, subtotal, hasEngraving, delivery.village, delivery.district)
         : null,
-    [formData.deliveryOption, delivery.city, delivery.village, subtotal, hasEngraving]
+    [formData.deliveryOption, needsDistrict, delivery.city, delivery.village, delivery.district, subtotal, hasEngraving]
   );
 
   const preview = useMemo(() => {
@@ -337,7 +345,7 @@ const Checkout = () => {
   // GA4 add_shipping_info — მიტანის ეტაპი სრულია (მეთოდი + კურიერზე ქალაქი და მისამართი); ერთხელ
   const shippingStepDone =
     formData.deliveryOption === "storePickup" ||
-    (formData.deliveryOption === "courierDelivery" && Boolean(delivery.city) && Boolean(delivery.address?.trim()));
+    (formData.deliveryOption === "courierDelivery" && Boolean(delivery.city) && !needsDistrict && Boolean(delivery.address?.trim()));
   useEffect(() => {
     resetCheckoutSteps();
   }, []);
@@ -355,13 +363,15 @@ const Checkout = () => {
     if (formData.deliveryOption === "courierDelivery") {
       if (!delivery.address?.trim()) return false;
       if (!delivery.city) return false;
+      if (needsDistrict) return false;
     }
     return true;
-  }, [cartItems, formData, delivery]);
+  }, [cartItems, formData, delivery, needsDistrict]);
 
   const submitHint = useMemo(() => {
     if (cartItems.length === 0) return "კალათა ცარიელია";
     if (!formData.deliveryOption) return "აირჩიეთ მიტანის ვარიანტი";
+    if (needsDistrict) return "აირჩიეთ თბილისის რაიონი ან გარეუბანი";
     if (formData.deliveryOption === "courierDelivery" && !delivery.address?.trim()) {
       return "შეიყვანეთ მიტანის მისამართი";
     }
@@ -370,7 +380,7 @@ const Checkout = () => {
       return "შეავსეთ ყველა სავალდებულო ველი";
     }
     return "";
-  }, [cartItems, formData, delivery]);
+  }, [cartItems, formData, delivery, needsDistrict]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -380,6 +390,10 @@ const Checkout = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (needsDistrict) {
+      setError("აირჩიეთ თბილისის რაიონი ან გარეუბანი");
+      return;
+    }
     if (cartItems.length === 0) {
       setError(T.errChooseProduct);
       return;
@@ -425,6 +439,7 @@ const Checkout = () => {
       },
       delivery: formData.deliveryOption === "courierDelivery" ? {
         city:           delivery.city,
+        district:       isTbilisiCity(delivery.city) ? delivery.district : null,
         village:        !isTbilisiCity(delivery.city) && delivery.village === true,
         address:        delivery.address,
         hallway:        delivery.hallway,
@@ -736,6 +751,12 @@ const Checkout = () => {
                     </span>
                   </div>
                 </>
+              )}
+
+              {needsDistrict && (
+                <div>
+                  <TruckIcon /> {T.deliveryFee}: <strong>აირჩიეთ რაიონი</strong>
+                </div>
               )}
 
               {formData.deliveryOption === "storePickup" && (

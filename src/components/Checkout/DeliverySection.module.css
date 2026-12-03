@@ -369,6 +369,23 @@
   .logo { width: 30px; height: 30px; }
 }
 
+/* ── Courier note under the address ── */
+.doorNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: -2px 0 12px;
+  padding: 9px 12px;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.1);
+  color: #fde047;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+.doorNote svg { flex-shrink: 0; margin-top: 1px; }
+
 /* ── City / village choice (regions only) ── */
 .placeRow {
   display: flex;

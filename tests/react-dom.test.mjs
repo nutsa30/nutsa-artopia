@@ -46,7 +46,7 @@ const { default: Checkout } = await server.ssrLoadModule("/src/components/Checko
 const { default: ProductsPage } = await server.ssrLoadModule("/src/pages/ProductsPage.jsx");
 const { default: HomePage } = await server.ssrLoadModule("/src/pages/HomePage.jsx");
 const { StorefrontDataProvider } = await server.ssrLoadModule("/src/context/StorefrontDataContext.jsx");
-const { CartUiProvider } = await server.ssrLoadModule("/src/components/Navbar/Navbar.jsx");
+const { default: Navbar, CartUiProvider } = await server.ssrLoadModule("/src/components/Navbar/Navbar.jsx");
 const { default: RouteMetadata } = await server.ssrLoadModule("/src/components/RouteMetadata.jsx");
 let navigateFixture;
 function NavigationProbe() { navigateFixture = useNavigate(); return null; }
@@ -276,16 +276,74 @@ for (const price of [0.01, 1, 19.99]) {
         }
         if (deliveryOption === "courierDelivery") {
           await React.act(async () => { Simulate.change(document.querySelector('input[placeholder="მისამართი (ქუჩა, ნომერი)"]'), { target: { value: "Fixture address" } }); });
+          assert.equal(document.querySelector('form > button[type="submit"]').disabled, true, "Tbilisi needs a district first");
+          assert.match(document.body.textContent, /კურიერი შეკვეთას მოიტანს სადარბაზომდე/);
+          await chooseDistrict("ვაკე");
         }
         assert.equal(document.querySelector('button[type="submit"]').disabled, false);
         await React.act(async () => { Simulate.submit(document.querySelector("form")); await new Promise(resolve => setTimeout(resolve, 20)); });
         assert.equal(calls.length, 1);
         assert.equal(calls[0].totals.subtotal, price);
-        assert.equal(calls[0].totals.total, +(price + (deliveryOption === "courierDelivery" ? 5 : 0)).toFixed(2));
+        assert.equal(calls[0].totals.total, +(price + (deliveryOption === "courierDelivery" ? 6 : 0)).toFixed(2));
+        if (deliveryOption === "courierDelivery") assert.equal(calls[0].delivery.district, "ვაკე");
       } finally { await cleanup(); }
     });
   }
 }
+
+async function chooseDistrict(name, search = "") {
+  await React.act(async () => { Simulate.click(document.querySelector('[data-testid="district-trigger"]')); });
+  if (search) {
+    await React.act(async () => { Simulate.change(document.querySelector('input[aria-label="რაიონის ძიება"]'), { target: { value: search } }); });
+  }
+  const option = Array.from(document.querySelectorAll('[role="option"]')).find(el => el.querySelector("span span").textContent === name);
+  assert.ok(option, `district ${name} is offered`);
+  await React.act(async () => { Simulate.click(option); });
+  assert.equal(document.querySelector('[role="listbox"]'), null, "the list closes after a choice");
+}
+
+test("checkout: a searched suburb costs the suburb tariff, a village the village tariff", async () => {
+  setupPayment("pending");
+  localStorage.setItem("artopia.cart.v1", JSON.stringify([{ ...cart[0], price: 10 }]));
+  const calls = [];
+  window.gtag = (_op, _id, key, receive) => { if (receive) receive(key === "client_id" ? "123.456" : "123456"); };
+  globalThis.fetch = async (url, init) => {
+    if (url.includes("/payments/bog/create")) { calls.push(JSON.parse(init.body)); return Response.json({ error: "fixture", message: "fixture stop" }, { status: 400 }); }
+    if (url.includes("/products/101")) return Response.json({ quantity: 100 });
+    throw Error(`Unexpected fixture request: ${url}`);
+  };
+  const cleanup = await render(React.createElement(MemoryRouter, { initialEntries: ["/checkout"], future: { v7_startTransition: true, v7_relativeSplatPath: true } }, React.createElement(CartProvider, null, React.createElement(Checkout))));
+  const change = async (selector, value) => {
+    const el = document.querySelector(selector);
+    await React.act(async () => { Simulate.change(el, { target: { name: el.name, value } }); });
+  };
+  const submit = async () => { await React.act(async () => { Simulate.submit(document.querySelector("form")); await new Promise(resolve => setTimeout(resolve, 20)); }); };
+  try {
+    for (const [name, value] of Object.entries({ first_name: "Test", last_name: "Fixture", email: "fixture@example.invalid", phone: "000", deliveryOption: "courierDelivery" })) {
+      await change(`[name="${name}"]`, value);
+    }
+    await change('input[aria-label="მისამართი (ქუჩა, ნომერი)"]', "Fixture address");
+    assert.match(document.body.textContent, /მიტანის საფასური: აირჩიეთ რაიონი/);
+    await submit();
+    assert.equal(calls.length, 0, "nothing is sent without a district");
+
+    await chooseDistrict("წყნეთი", "წყნ");
+    await submit();
+    assert.equal(calls[0].delivery.district, "წყნეთი");
+    assert.equal(calls[0].totals.delivery_fee, 8);
+
+    await chooseDistrict("სამგორი", "ვარკეთ");
+    await submit();
+    assert.equal(calls[1].totals.delivery_fee, 6);
+
+    await change('select[aria-label="მიწოდების ქალაქი"]', "ქუთაისი");
+    assert.equal(document.querySelector('[data-testid="district-trigger"]'), null);
+    await React.act(async () => { Simulate.click(Array.from(document.querySelectorAll('[role="radio"]')).find(el => el.textContent.includes("სოფელი"))); });
+    await submit();
+    assert.equal(calls[2].delivery.district, null);
+    assert.equal(calls[2].totals.delivery_fee, 13);
+  } finally { await cleanup(); }
+});
 
 test("checkout still blocks an empty cart", async () => {
   setupPayment("pending"); localStorage.setItem("artopia.cart.v1", "[]");
@@ -423,19 +481,21 @@ function catalogApi({ total = 45, exists = true, items } = {}) {
   return calls;
 }
 
-test("homepage search opens the catalogue with a trimmed query", async () => {
+test("navbar search opens the catalogue with a trimmed query", async () => {
   document.head.innerHTML = ""; sessionStorage.clear(); localStorage.clear();
   globalThis.fetch = async () => Response.json([]);
   const routes = React.createElement(Routes, null,
     React.createElement(Route, { path: "/", element: React.createElement(HomePage) }),
     React.createElement(Route, { path: "/products", element: React.createElement(LocationProbe) }));
+  globalThis.ResizeObserver = window.ResizeObserver = class { observe() {} disconnect() {} };
   const cleanup = await render(React.createElement(HelmetProvider, null,
     React.createElement(MemoryRouter, { initialEntries: ["/"], future },
       React.createElement(StorefrontDataProvider, null,
         React.createElement(CartProvider, null,
-          React.createElement(CartUiProvider, null, routes))))));
+          React.createElement(CartUiProvider, null, React.createElement(Navbar), routes))))));
   try {
-    const form = document.querySelector('form[role="search"]');
+    assert.equal(document.querySelectorAll('form[role="search"]').length, 1, "one search, in the navbar");
+    const form = document.querySelector('#site-navbar form[role="search"]');
     const input = document.querySelector('input[aria-label="პროდუქტის დასახელება"]');
     const button = form.querySelector('button[type="submit"]');
     assert.equal(button.disabled, true);
@@ -448,6 +508,7 @@ test("homepage search opens the catalogue with a trimmed query", async () => {
     const location = new URL(document.querySelector("[data-location]").textContent, "https://artopia.ge");
     assert.equal(location.pathname, "/products");
     assert.equal(location.searchParams.get("search"), "აკვარელი");
+    assert.equal(document.querySelector('#site-navbar input[type="search"]').value, "აკვარელი", "the results keep the word");
   } finally { await cleanup(); }
 });
 
@@ -783,7 +844,7 @@ test("a decorated VITE_API_BASE (e.g. an emoji before the URL) still yields the 
   assert.equal(cleanApiBase("✅"), DEFAULT_API_BASE);
 });
 
-test("catalogue landing has the same all-category search as the homepage", async () => {
+test("catalogue landing leaves the all-category search to the navbar", async () => {
   document.head.innerHTML = ""; sessionStorage.clear(); localStorage.clear();
   globalThis.fetch = async url => {
     const parsed = new URL(url);
@@ -795,11 +856,8 @@ test("catalogue landing has the same all-category search as the homepage", async
   const cleanup = await render(storefront("/products"));
   try {
     await settle();
-    const form = document.querySelector('form[role="search"]');
-    assert.ok(form, "landing shows the global search form");
+    assert.equal(document.querySelector('form[role="search"]'), null, "no second search under the navbar one");
     assert.ok(document.querySelector('a[href="/products/group/art"]'), "category cards still render");
-    // submitting it is the same component the homepage test drives (→ /products?search=…)
-    assert.ok(form.querySelector('input[aria-label="პროდუქტის დასახელება"]'));
   } finally { await cleanup(); }
 });
 

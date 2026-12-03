@@ -78,13 +78,13 @@ const DATA = {
 
   answers: {
     tbilisi_delivery: {
-      ka: "თბილისში კურიერული მიწოდება 5₾ ღირს. 50₾ და მეტი ღირებულების შეკვეთაზე მიწოდება უფასოა. მიტანის ვადაა 1-3 სამუშაო დღე. კურიერზე გადახდა ხდება მხოლოდ ბარათით, წინასწარ საიტიდან.\n\nშეკვეთის მინიმალური თანხა განსაზღვრული არ არის.\n\nასევე შეგიძლიათ ადგილზე აღება მაღაზიიდან, უფასოდ.",
-      en: "Courier delivery in Tbilisi costs 5₾. Orders of 50₾ or more get free delivery. Delivery takes 1-3 business days. Courier orders are paid by card online only, in advance.\n\nThere is no minimum order amount.\n\nYou can also pick up your order from the store for free.",
+      ka: "თბილისში კურიერული მიწოდება 6₾ ღირს, 50₾ და მეტი ღირებულების შეკვეთაზე უფასოა. თბილისის გარეუბნებში მიწოდება 8₾ ღირს, 70₾-დან უფასოა. მიტანის ვადაა 1-3 სამუშაო დღე. კურიერზე გადახდა ხდება მხოლოდ ბარათით, წინასწარ საიტიდან.\n\nშეკვეთის მინიმალური თანხა განსაზღვრული არ არის.\n\nასევე შეგიძლიათ ადგილზე აღება მაღაზიიდან, უფასოდ.",
+      en: "Courier delivery in Tbilisi costs 6₾, free for orders of 50₾ or more. In Tbilisi suburbs it costs 8₾, free from 70₾. Delivery takes 1-3 business days. Courier orders are paid by card online only, in advance.\n\nThere is no minimum order amount.\n\nYou can also pick up your order from the store for free.",
     },
 
     regions_delivery: {
-      ka: "რეგიონში კურიერული მიწოდება ქალაქში/დაბაში 8₾ ღირს, სოფელში — 10₾. 70₾ და მეტი ღირებულების შეკვეთაზე მიწოდება უფასოა. მიტანის ვადაა 2-4 სამუშაო დღე. კურიერზე გადახდა ხდება მხოლოდ ბარათით, წინასწარ საიტიდან.\n\nშეკვეთის მინიმალური თანხა განსაზღვრული არ არის.",
-      en: "Courier delivery to regions costs 8₾ to a town and 10₾ to a village. Orders of 70₾ or more get free delivery. Delivery takes 2-4 business days. Courier orders are paid by card online only, in advance.\n\nThere is no minimum order amount.",
+      ka: "რეგიონში კურიერული მიწოდება ქალაქში/დაბაში 8₾ ღირს, სოფელში — 13₾. 70₾ და მეტი ღირებულების შეკვეთაზე მიწოდება უფასოა. მიტანის ვადაა 2-4 სამუშაო დღე. კურიერზე გადახდა ხდება მხოლოდ ბარათით, წინასწარ საიტიდან.\n\nშეკვეთის მინიმალური თანხა განსაზღვრული არ არის.",
+      en: "Courier delivery to regions costs 8₾ to a town and 13₾ to a village. Orders of 70₾ or more get free delivery. Delivery takes 2-4 business days. Courier orders are paid by card online only, in advance.\n\nThere is no minimum order amount.",
     },
 
     pickup: {
