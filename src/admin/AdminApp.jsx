@@ -23,6 +23,7 @@ import { AuthProvider } from "./context/AuthContext";
 
 import "./index.css";
 import "./App.css";
+import { staffToken } from "../utils/staffSession";
 
 function AdminShell() {
   const location = useLocation();
@@ -35,7 +36,7 @@ function AdminShell() {
 
   const role = localStorage.getItem("ADMIN_ROLE") || sessionStorage.getItem("ADMIN_ROLE");
   const isSupport = role === "support";
-  const hasToken = !!(localStorage.getItem("ADMIN_TOKEN") || sessionStorage.getItem("ADMIN_TOKEN"));
+  const hasToken = !!staffToken();
 
   return (
     <div className="admin-app">

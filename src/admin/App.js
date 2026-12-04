@@ -12,6 +12,7 @@ import React from "react";
 import OrderHistory from "./pages/orders/OrderHistory";
 import { LanguageProvider } from "./LanguageContext";
 import AddHomeImg from "./pages/home/AddHomeImg";
+import { staffToken } from "../utils/staffSession";
 
 function AppContent() {
   const location = useLocation();
@@ -19,7 +20,7 @@ function AppContent() {
   const shouldHideNavbar = hideNavbarOn.includes(location.pathname.toLowerCase());
 
   // Navbar-ის საჩვენებლად ვამოწმებთ ADMIN_TOKEN-ს (LoginPage-ში რაც იწერება)
-  const hasToken = !!localStorage.getItem("ADMIN_TOKEN");
+  const hasToken = !!staffToken();
 
   return (
     <LanguageProvider>

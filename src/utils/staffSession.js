@@ -1,4 +1,5 @@
 import { API_BASE } from "./apiBase";
+import { staffToken } from "./adminToken.js";
 
 export function storeStaffSession(token, role, remember = false) {
   for (const storage of [localStorage, sessionStorage]) {
@@ -9,10 +10,7 @@ export function storeStaffSession(token, role, remember = false) {
   if (role) storage.setItem("ADMIN_ROLE", role);
 }
 
-export function staffToken() {
-  try { return sessionStorage.getItem("ADMIN_TOKEN") || localStorage.getItem("ADMIN_TOKEN") || ""; }
-  catch { return ""; }
-}
+export { staffToken };
 
 let refreshing = null;
 export async function refreshStaffSession() {

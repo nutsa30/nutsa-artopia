@@ -1,9 +1,25 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "./PromoCodes.module.css";
 import { Plus, Trash2, Ticket, RefreshCw, Info } from "lucide-react";
+import { authHeaders } from "../../api";
 
 const API_BASE = "https://artopia-backend-2024-54872c79acdd.herokuapp.com";
-const getAuthHeaders = (extra = {}) => ({ ...extra, "Authorization": `Bearer ${localStorage.getItem("ADMIN_TOKEN")}` });
+// ტოკენი localStorage-შიც შეიძლება იყოს („დამიმახსოვრე") და sessionStorage-შიც — authHeaders ორივეს კითხულობს
+const getAuthHeaders = (extra = {}) => authHeaders(extra);
+
+// 401 = შესვლის ვადა გავიდა ან ტოკენი არასწორია → ვასუფთავებთ და შესვლის გვერდზე ვაბრუნებთ
+const SESSION_EXPIRED = "სესიას ვადა გაუვიდა — გთხოვთ, თავიდან შეხვიდეთ";
+const handleUnauthorized = (res) => {
+  if (res.status !== 401) return false;
+  ["ADMIN_TOKEN", "ADMIN_ROLE"].forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
+  setTimeout(() => { window.location.href = "/admin/login"; }, 1500);
+  return true;
+};
+const CREATE_ERRORS = {
+  "coupon exists": "ასეთი კოდი უკვე არსებობს",
+  "percent must be 1-100": "ფასდაკლება უნდა იყოს 1-დან 100-მდე",
+  "code and percent required": "შეავსეთ კოდი და ფასდაკლება",
+};
 const normalizeCoupon = (row = {}) => ({ id: row.id, code: String(row.code || "").toUpperCase(),
   percent: Number(row.percent ?? 0), is_active: !!row.is_active, usage_count: Number(row.usage_count ?? 0) });
 
@@ -25,8 +41,9 @@ const PromoCodes = () => {
         method: "GET",
         headers: getAuthHeaders(),
       });
+      if (handleUnauthorized(res)) throw new Error(SESSION_EXPIRED);
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || "კოდების წამოღება ვერ მოხერხდა");
+      if (!res.ok) throw new Error("კოდების წამოღება ვერ მოხერხდა");
       setList(Array.isArray(data.items) ? data.items.map(normalizeCoupon) : []);
     } catch (e) {
       setErr(e.message);
@@ -55,7 +72,11 @@ const PromoCodes = () => {
           usage_limit: null, 
         }),
       });
-      if (!res.ok) throw new Error("შექმნა ვერ მოხერხდა");
+      if (handleUnauthorized(res)) throw new Error(SESSION_EXPIRED);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(CREATE_ERRORS[data?.message] || "შექმნა ვერ მოხერხდა");
+      }
       setMsg("პრომოკოდი წარმატებით დაემატა");
       setCode(""); setPercent("");
       fetchCoupons();
@@ -71,6 +92,7 @@ const PromoCodes = () => {
         method: "DELETE",
         headers: getAuthHeaders(),
       });
+      if (handleUnauthorized(res)) throw new Error(SESSION_EXPIRED);
       if (!res.ok) throw new Error("წაშლა ვერ მოხერხდა");
       setList(prev => prev.filter(item => item.id !== id));
       setMsg("წაიშალა");

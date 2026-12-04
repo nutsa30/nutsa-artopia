@@ -1,23 +1,11 @@
 import React, { useEffect, useState } from "react";
 import s from "./AddHomeImg.module.css";
 import { cld, IMG } from "../../../utils/cloudinary";
-import { uploadAdminImage } from "../../api";
+import { uploadAdminImage, authHeaders } from "../../api";
 // ფოტოს ატვირთვა: მხოლოდ backend-ის გავლით, ადმინის ტოკენით (src/admin/api.js)
 const uploadToCloudinary = (file) => uploadAdminImage(file, { kind: "home" });
 const API_BASE = "https://artopia-backend-2024-54872c79acdd.herokuapp.com";
-function getAdminToken() {
-  return (
-    (typeof window !== "undefined" &&
-      (localStorage.getItem("ADMIN_TOKEN") ||
-        sessionStorage.getItem("ADMIN_TOKEN"))) ||
-    ""
-  );
-}
-
-function headers(extra = {}) {
-  const token = (getAdminToken() || "").trim();
-  return token ? { Authorization: `Bearer ${token}`, ...extra } : { ...extra };
-}
+const headers = (extra = {}) => authHeaders(extra);
 
 export default function AddHomeImg() {
   const [items, setItems] = useState([]);

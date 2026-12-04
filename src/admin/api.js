@@ -1,21 +1,14 @@
+import { staffToken } from "../utils/adminToken.js";
+
 const BASE = "https://artopia-backend-2024-54872c79acdd.herokuapp.com";
 
 /* =========================================================
    Auth helpers
    ========================================================= */
 // ტოკენი = შესვლისას სერვერის მიერ გაცემული JWT. build-ში ჩაშენებული „ტოკენი" არ არსებობს.
-const getAdminToken = () => {
-  try {
-    return (
-      (typeof window !== "undefined" &&
-        (localStorage.getItem("ADMIN_TOKEN") ||
-          sessionStorage.getItem("ADMIN_TOKEN"))) ||
-      ""
-    );
-  } catch {
-    return "";
-  }
-};
+// ერთადერთი წყარო: staffToken() (src/utils/staffSession.js) კითხულობს sessionStorage-საც და localStorage-საც.
+// გვერდებმა ტოკენი storage-დან პირდაპირ არ უნდა წაიკითხონ — იხ. tests/admin-token.test.mjs
+const getAdminToken = () => (typeof window !== "undefined" ? staffToken() : "");
 
 // ადმინის JWT ყველა ადმინისტრაციულ მოთხოვნაზე — სერვერი write მარშრუტებს მის გარეშე უარყოფს
 export const authHeaders = (extra = {}) => {

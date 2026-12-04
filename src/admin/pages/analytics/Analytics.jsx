@@ -5,14 +5,9 @@ import {
 } from "lucide-react";
 import styles from "./Analytics.module.css";
 import { cld, IMG } from "../../../utils/cloudinary";
+import { authHeaders } from "../../api";
 
 const API_BASE = "https://artopia-backend-2024-54872c79acdd.herokuapp.com";
-
-const getJwt = () => localStorage.getItem("ADMIN_TOKEN") || "";
-const authHeaders = () => {
-  const t = getJwt();
-  return t ? { Authorization: `Bearer ${t}` } : {};
-};
 
 // ── Formatting ────────────────────────────────────────────────────────
 const fmtMoney = (v) => {
