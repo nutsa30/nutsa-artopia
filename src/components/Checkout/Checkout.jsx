@@ -907,6 +907,12 @@ const Checkout = () => {
           </div>
         )}
 
+        {formData.deliveryOption === "courierDelivery" && (
+          <div className={styles.promoScopeNote} style={{ fontSize: 13, marginBottom: 6 }}>
+            გთხოვთ გაითვალისწინოთ, რომ კურიერს დახვდეთ სადარბაზოსთან.
+          </div>
+        )}
+
         <textarea
           name="comment"
           placeholder={T.comment}
