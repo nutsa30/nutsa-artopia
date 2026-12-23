@@ -117,8 +117,6 @@ const Checkout = () => {
     village: false,
     address: "",
     hallway: "",
-    floor: "",
-    apartment: "",
   });
 
   const handleDeliveryChange = useCallback((updates) => {
@@ -405,11 +403,7 @@ const Checkout = () => {
     trackAddPaymentInfo(cartItems, preview.subtotal, formData.paymentMethod);
 
     // ── ბარათით გადახდა (pickup ან courier) — BOG ──
-    const addrComment = [
-      delivery.hallway   ? `სადარბაზო ${delivery.hallway}`  : "",
-      delivery.floor     ? `სართული ${delivery.floor}`      : "",
-      delivery.apartment ? `ბინა ${delivery.apartment}`      : "",
-    ].filter(Boolean).join(", ");
+    const hallway = delivery.hallway.trim();
 
     setSubmitting(true);
     const gaContext = await getGaContext();
@@ -442,10 +436,8 @@ const Checkout = () => {
         district:       isTbilisiCity(delivery.city) ? delivery.district : null,
         village:        !isTbilisiCity(delivery.city) && delivery.village === true,
         address:        delivery.address,
-        hallway:        delivery.hallway,
-        floor:          delivery.floor,
-        apartment:      delivery.apartment,
-        addressComment: addrComment,
+        hallway,
+        addressComment: hallway ? `სადარბაზო ${hallway}` : "",
       } : null,
     };
 

@@ -327,13 +327,20 @@ test("checkout: a searched suburb costs the suburb tariff, a village the village
     await submit();
     assert.equal(calls.length, 0, "nothing is sent without a district");
 
+    assert.equal(document.querySelector("#delivery-floor, #delivery-apartment"), null);
+    await change("#delivery-hallway", " 2ა ");
     await chooseDistrict("წყნეთი", "წყნ");
     await submit();
     assert.equal(calls[0].delivery.district, "წყნეთი");
+    assert.equal(calls[0].delivery.hallway, "2ა");
+    assert.equal(calls[0].delivery.addressComment, "სადარბაზო 2ა");
+    assert.ok(!("floor" in calls[0].delivery) && !("apartment" in calls[0].delivery));
     assert.equal(calls[0].totals.delivery_fee, 8);
 
+    await change("#delivery-hallway", " ");
     await chooseDistrict("სამგორი", "ვარკეთ");
     await submit();
+    assert.equal(calls[1].delivery.addressComment, "");
     assert.equal(calls[1].totals.delivery_fee, 6);
 
     await change('select[aria-label="მიწოდების ქალაქი"]', "ქუთაისი");

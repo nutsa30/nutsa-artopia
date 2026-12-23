@@ -129,19 +129,11 @@ const DeliverySection = ({ delivery, onChange, subtotal = 0, hasEngraving = fals
         <span>გთხოვთ გაითვალისწინოთ, რომ კურიერი შეკვეთას მოიტანს სადარბაზომდე.</span>
       </p>
 
-      <div className={s.extraRow}>
-        {[
-          { key: "hallway",   label: "სადარბაზო", ph: "მაგ. 2"  },
-          { key: "floor",     label: "სართული",   ph: "მაგ. 3"  },
-          { key: "apartment", label: "ბინა",       ph: "მაგ. 14" },
-        ].map(({ key, label, ph }) => (
-          <div key={key} className={s.extraCol}>
-            <label htmlFor={`delivery-${key}`} className={s.extraLabel}>{label}</label>
-            <input id={`delivery-${key}`} type="text" className={s.extraInput} placeholder={ph}
-              value={delivery[key] || ""}
-              onChange={(e) => onChange({ [key]: e.target.value })} />
-          </div>
-        ))}
+      <div className={s.extraCol}>
+        <label htmlFor="delivery-hallway" className={s.extraLabel}>სადარბაზო</label>
+        <input id="delivery-hallway" type="text" className={s.extraInput} placeholder="მაგ. 2"
+          value={delivery.hallway || ""}
+          onChange={(e) => onChange({ hallway: e.target.value })} />
       </div>
 
       <div className={s.loadRow} style={{ justifyContent: "space-between", marginTop: 10 }}>

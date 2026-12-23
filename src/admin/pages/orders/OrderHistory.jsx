@@ -514,6 +514,8 @@ const OrderHistory = () => {
                       const delivDisc = Number(d.delivery_discount || 0);
                       const couponDisc = d.coupon?.discount || 0;
                       const isCourierDetail = d.delivery_method === "courier";
+                      // Older orders combined all three address details in one string.
+                      const hallway = d.delivery_address_comment?.match(/^სადარბაზო\s+(.+?)(?:,\s*(?:სართული|ბინა)\s|$)/)?.[1];
                       const isPickupDetail = d.delivery_method === "pickup";
 
                       return (
@@ -576,8 +578,8 @@ const OrderHistory = () => {
                                     </div>
                                   )}
                                   <div><span>მიტანის მისამართი:</span> {d.customer?.address || "—"}</div>
-                                  {d.delivery_address_comment && (
-                                    <div><span>სადარბ. / სართ. / ბინა:</span> {d.delivery_address_comment}</div>
+                                  {hallway && (
+                                    <div><span>სადარბაზო:</span> {hallway}</div>
                                   )}
                                 </>
                               )}
