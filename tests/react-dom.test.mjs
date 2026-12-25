@@ -40,6 +40,7 @@ const { default: SEO } = await server.ssrLoadModule("/src/components/SEO.jsx");
 const { default: PaymentResult } = await server.ssrLoadModule("/src/components/Checkout/PaymentResult.jsx");
 const { CartProvider } = await server.ssrLoadModule("/src/components/CartContext/CartContext.jsx");
 const analytics = await server.ssrLoadModule("/src/utils/analytics.js");
+const { default: ChatWidget } = await server.ssrLoadModule("/src/components/ChatWidget.jsx");
 const { default: ContactsPage } = await server.ssrLoadModule("/src/pages/ContactsPage.jsx");
 const { default: BlogPage } = await server.ssrLoadModule("/src/pages/BlogsDetailPage.jsx");
 const { default: Checkout } = await server.ssrLoadModule("/src/components/Checkout/Checkout.jsx");
@@ -58,6 +59,67 @@ async function render(component) {
   await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 25)); });
   return async () => { await React.act(async () => root.unmount()); };
 }
+
+test("chat keeps the original FAQ when the assistant is disabled", async () => {
+  globalThis.fetch = async () => Response.json({ enabled: false });
+  const cleanup = await render(React.createElement(ChatWidget));
+  try {
+    await React.act(async () => Simulate.click(document.querySelector(".chat-button")));
+    assert.equal(document.querySelector(".chat-box form"), null);
+    assert.ok(document.querySelector(".chat-box summary"));
+    assert.match(document.body.textContent, /info@artopia.ge/);
+    assert.match(document.body.textContent, /თბილისში კურიერული მიწოდება/);
+  } finally { await cleanup(); }
+});
+
+test("chat uses store cards, short history, FAQ and recoverable error states", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    if (url.endsWith("/chat/status")) return Response.json({ enabled: true });
+    assert.ok(url.endsWith("/chat/message"));
+    calls.push(JSON.parse(init.body));
+    if (calls.length === 1) return Response.json({ reply: "<script>test</script>", total: 9.5, products: [
+      { id: 7, name: "ფუნჯი", price: 9.5, quantity: 2, slug: "brush-7" },
+    ] });
+    if (calls.length === 2) return Response.json({ topic: "hours", products: [] });
+    return Response.json({}, { status: 429 });
+  };
+  const cleanup = await render(React.createElement(ChatWidget));
+  try {
+    await React.act(async () => Simulate.click(document.querySelector(".chat-button")));
+    assert.ok(document.querySelector(".chat-box input"));
+    assert.equal(calls.length, 0);
+    assert.doesNotMatch(document.body.textContent, /აირჩიე ენა/);
+    assert.match(document.body.textContent, /OpenAI/);
+    const submit = async (value) => {
+      await React.act(async () => Simulate.change(document.querySelector(".chat-box input"), { target: { value } }));
+      await React.act(async () => Simulate.submit(document.querySelector(".chat-box form")));
+    };
+    await submit("ფუნჯები");
+    assert.deepEqual(calls[0], { message: "ფუნჯები", lang: "ka", history: [] });
+    assert.equal(document.querySelector(".chat-box a").getAttribute("href"), "/products/brush-7");
+    assert.match(document.body.textContent, /9.50 ₾/);
+    assert.match(document.body.textContent, /ნაკრების ჯამი მიტანის გარეშე · 9.50 ₾/);
+    assert.equal(document.querySelector(".chat-box script"), null);
+    await submit("რომელ საათამდე?");
+    assert.match(calls[1].history[0].reply, /ფუნჯი/);
+    assert.match(document.body.textContent, /11:30/);
+    await submit("ტილო");
+    assert.match(document.querySelector('[role="alert"]').textContent, /ლიმიტი/);
+    assert.equal(document.querySelector(".chat-box input").value, "ტილო");
+    await React.act(async () => Simulate.click(document.querySelector(".chat-box .close-btn")));
+    assert.equal(document.querySelector(".chat-box").hidden, true);
+    await React.act(async () => Simulate.click(document.querySelector(".chat-button")));
+    assert.equal(document.querySelector(".chat-box input").value, "ტილო");
+    const menu = () => document.querySelector(".chat-box button:not(.chat-lang):not(.close-btn)");
+    await React.act(async () => Simulate.click(menu()));
+    assert.ok(document.querySelector(".chat-box summary"));
+    await React.act(async () => Simulate.click(menu()));
+    assert.equal(document.querySelector(".chat-box a").getAttribute("href"), "/products/brush-7");
+    await React.act(async () => Simulate.click(document.querySelector(".chat-lang")));
+    assert.match(document.querySelector(".chat-box input").placeholder, /Ask/);
+  } finally { await cleanup(); }
+});
 
 test("actual contact component preserves the /contacts canonical", async () => {
   document.head.innerHTML = canonicalHtml("<head></head>", "/contacts").replace(/<\/?head>/g, "");

@@ -1,58 +1,10 @@
 import "./ChatWidget.css";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { API_BASE } from "../utils/apiBase";
+import ShopAssistant from "./ShopAssistant";
 
-export default function ChatWidget({ siteLang = "ka" }) {
-  const path = typeof window !== "undefined" ? window.location.pathname : "/";
-  const isAdmin = /^\/admin\b/.test(path);
-
-  const [open, setOpen] = useState(false);
-  const [view, setView] = useState("start");
-  const [lang, setLang] = useState(null);
-  const [selected, setSelected] = useState(null);
-  const timerRef = useRef(null);
-
-  const buttonLabel = useMemo(
-    () => (siteLang === "en" ? "Art Bot" : "არტ ბოტი"),
-    [siteLang]
-  );
-
-  if (isAdmin) return null;
-
-  // 🔥 FRONT DATA
 const DATA = {
-  greeting: {
-    ka: "აირჩიე ენა:",
-    en: "Choose a language:",
-  },
-
-  goodbye: {
-    ka: "გმადლობთ! სასიამოვნო შოპინგს გისურვებთ არტოპიაში 🌟",
-    en: "Thank you! Enjoy your shopping at Artopia 🌟",
-  },
-
-  another: {
-    ka: "გსურთ კიდევ რამე?",
-    en: "Do you need anything else?",
-  },
-
-  yesno: {
-    ka: { yes: "დიახ", no: "არა" },
-    en: { yes: "Yes", no: "No" },
-  },
-
-  warning: {
-    text: "20% of Georgia is occupied by Russia. Please select another language.",
-    delay: 3000,
-  },
-
-  langs: {
-    ka: "ქართული",
-    en: "English",
-    ru: "Русский",
-  },
-
-  start: ["ka", "en", "ru"],
-
   menu: {
     ka: [
       { id: "tbilisi_delivery", label: "მიწოდება თბილისში" },
@@ -103,8 +55,8 @@ const DATA = {
     },
 
     exchange: {
-      ka: "გაცვლა/დაბრუნება შესაძლებელია შეკვეთის მიღებიდან 2 დღის განმავლობაში, თუ პროდუქტი არ არის გახსნილი/დაზიანებული და არის იმავე მდგომარეობაში, როგორშიც მიიღეთ. დაგვიკავშირდით ელ-ფოსტაზე ან ნომერზე.",
-      en: "Exchange/Returns is allowed within 2 days after delivery, only if the product is unopened/undamaged and in the same condition as received. Please contact us via email or phone.",
+      ka: "არტოპიას წესებით, გაუხსნელი, გამოუყენებელი და დაუზიანებელი ნივთის გაცვლა ან დაბრუნება შესაძლებელია მიღებიდან 2 კალენდარულ დღეში. ინდივიდუალური წარწერით ან ფოტოთი გრავირებულ ნივთზე ეს შესაძლებელია მხოლოდ ქარხნული წუნის შემთხვევაში. დაგვიკავშირდი ელფოსტით ან ტელეფონით.",
+      en: "Under Artopia’s policy, unused, unopened and undamaged items may be exchanged or returned within 2 calendar days of receipt. Personalised engravings are only eligible for a manufacturing defect. Please contact us by email or phone.",
     },
 
     engraving: {
@@ -119,142 +71,65 @@ const DATA = {
   },
 };
 
-  const letters = "არტ ბოტი არტ ბოტი".split("");
+export default function ChatWidget({ siteLang = "ka", preview = false }) {
+  const [open, setOpen] = useState(preview);
+  const [used, setUsed] = useState(preview);
+  const [lang, setLang] = useState(siteLang === "en" ? "en" : "ka");
+  const [available, setAvailable] = useState(null);
+  const launcher = useRef(null);
+  const isAdmin = typeof window !== "undefined" && /^\/admin\b/.test(window.location.pathname);
+
+  useEffect(() => {
+    if (!open || isAdmin) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    let current = true;
+    fetch(`${API_BASE}/chat/status`, { signal: controller.signal, cache: "no-store" })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => { if (current) setAvailable(data?.enabled === true); })
+      .catch(() => { if (current) setAvailable(false); })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      current = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, isAdmin]);
+
+  if (isAdmin) return null;
+  const close = () => {
+    setOpen(false);
+    requestAnimationFrame(() => launcher.current?.focus());
+  };
 
   return (
     <>
-      {/* 🔥 BUTTON — untouched */}
       {!open && (
-        <button onClick={() => setOpen(true)} className="chat-button">
-          <p className="chat-text">
-            {letters.map((l, i) => (
-              <span key={i} style={{ "--index": i }}>
-                {l}
-              </span>
+        <button type="button" ref={launcher} aria-label={lang === "en" ? "Chat with Artopia AI" : "ჰკითხე არტოპიას AI კონსულტანტს"}
+          onClick={() => { setUsed(true); setOpen(true); }} className="chat-button">
+          <span className="chat-text" aria-hidden="true">
+            {Array.from("ARTOPIA AI · ARTOPIA AI · ").map((l, i) => (
+              <span key={i} style={{ "--index": i }}>{l}</span>
             ))}
-          </p>
-          <div className="chat-circle">
-            <img src="/Logo.webp" className="chat-logo" alt="" width="40" height="40" />
-          </div>
+          </span>
+          <span className="chat-circle"><img src="/Logo.webp" className="chat-logo" alt="" width="40" height="40" /></span>
         </button>
       )}
-
-      {/* 🔥 CHAT PANEL */}
-      {open && (
-        <div className="chat-box">
+      {used && (
+        <section className="chat-box chat-box-ai" aria-label="Artopia AI" hidden={!open} lang={lang}
+          onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
           <div className="chat-header">
-            <span>{buttonLabel}</span>
-<button
-  className="close-btn"
-  onClick={() => {
-    setOpen(false);
-    setView("start");
-    setLang(null);
-    setSelected(null);
-  }}
->
-  <span className="X"></span>
-  <span className="Y"></span>
-  <div className="close">Close</div>
-</button>
+            <span>Artopia AI</span>
+            <button type="button" className="chat-lang" onClick={() => setLang(lang === "ka" ? "en" : "ka")}>
+              {lang === "ka" ? "English" : "ქართული"}
+            </button>
+            <button type="button" className="close-btn" onClick={close} aria-label={lang === "en" ? "Close" : "დახურვა"}>
+              <X size={19} />
+            </button>
           </div>
-
-          <div className="chat-body">
-            {/* START */}
-            {view === "start" && (
-              <>
-                <div className="bubble">
-                  {DATA.greeting[siteLang]}
-                </div>
-
-                <div className="grid">
-                  {DATA.start.map((l) => (
-                    <button
-                      key={l}
-                      className="chip"
-                      onClick={() => {
-                        if (l === "ru") {
-                          setView("warn");
-                          timerRef.current = setTimeout(
-                            () => setView("start"),
-                            DATA.warning.delay
-                          );
-                          return;
-                        }
-                        setLang(l);
-                        setView("menu");
-                      }}
-                    >
-                      {DATA.langs[l]}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {/* WARNING */}
-            {view === "warn" && (
-              <div className="warn">
-                {DATA.warning.text}
-              </div>
-            )}
-
-            {/* MENU */}
-            {view === "menu" && (
-              <>
-                <div className="bubble">
-                  {lang === "en" ? "Choose topic:" : "აირჩიე თემა:"}
-                </div>
-
-                <div className="grid">
-                  {DATA.menu[lang].map((item) => (
-                    <button
-                      key={item.id}
-                      className="chip"
-                      onClick={() => {
-                        setSelected(item.id);
-                        setView("answer");
-                      }}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {/* ANSWER */}
-            {view === "answer" && (
-              <>
-                <div className="bubble">
-{DATA.answers[selected]?.[lang] || (lang === "en" ? "Answer not found." : "პასუხი ვერ მოიძებნა.")}
-                </div>
-
-                <div className="question">
-                  {DATA.another[lang]}
-                </div>
-
-                <div className="row">
-                  <button className="chip" onClick={() => setView("menu")}>
-                    {DATA.yesno[lang].yes}
-                  </button>
-                  <button className="chip" onClick={() => setView("bye")}>
-                    {DATA.yesno[lang].no}
-                  </button>
-                </div>
-              </>
-            )}
-
-            {/* GOODBYE */}
-            {view === "bye" && (
-              <div className="bubble">
-                {DATA.goodbye[lang]}
-              </div>
-            )}
-          </div>
-        </div>
+          <ShopAssistant lang={lang} answers={DATA.answers} topics={DATA.menu[lang]} available={available} open={open} />
+        </section>
       )}
-
     </>
   );
 }

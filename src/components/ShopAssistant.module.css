@@ -1,0 +1,89 @@
+.panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #111a30;
+  color: #f6f8ff;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+}
+.panel button {
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #d6ddff;
+}
+.panel button:disabled { opacity: .5; cursor: default; }
+.nav { display: flex; justify-content: space-between; padding: 4px 12px; }
+.nav button { font-size: 12px; padding: 8px 4px; }
+.log { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px 14px; }
+.log, .turn { display: flex; flex-direction: column; gap: 9px; }
+.log > * { flex-shrink: 0; }
+.reply, .sent {
+  max-width: 93%;
+  padding: 10px 13px;
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  border-radius: 14px 14px 14px 4px;
+  background: #22304a;
+  align-self: flex-start;
+}
+.sent { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: #5148c9; }
+.panel .example {
+  padding: 10px 12px;
+  border: 1px solid #48568c;
+  border-radius: 12px;
+  justify-content: space-between;
+  text-align: left;
+  font-size: 13px;
+}
+.product {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border: 1px solid #415276;
+  padding: 10px 13px;
+  border-radius: 12px;
+  color: #f6f8ff;
+  background: #1a2944;
+  text-decoration: none;
+}
+.product strong { width: 100%; font-size: 13px; overflow-wrap: anywhere; }
+.product span { color: #9bf1db; font-weight: 700; }
+.summary { color: #9bf1db; font-size: 13px; padding: 4px 2px; }
+.product small { color: #c1cfee; }
+.product:hover, .panel .example:hover { border-color: #9cafff; background: #26395b; }
+.form {
+  display: flex;
+  align-items: center;
+  margin: 8px 12px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 5px;
+}
+.form input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  padding: 8px;
+  background: transparent;
+  color: #15223b;
+  border: none;
+}
+.form button { background: #5048c8; border-radius: 12px; width: 40px; height: 40px; color: white; }
+.privacy { padding: 0 16px 12px; color: #b4c2dd; font-size: 11px; }
+.topic { background: #22304a; padding: 10px 14px; border-radius: 12px; }
+.topic summary { cursor: pointer; font-weight: 600; }
+.topic p { margin: 8px 0; white-space: pre-line; }
+.nav span { padding: 8px 4px; }
+.panel button:focus-visible, .topic summary:focus-visible { outline: 2px solid #afc4ff; }
