@@ -46,10 +46,9 @@
   font-size: 13px;
 }
 .product {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
   border: 1px solid #415276;
   padding: 10px 13px;
@@ -58,7 +57,9 @@
   background: #1a2944;
   text-decoration: none;
 }
-.product strong { width: 100%; font-size: 13px; overflow-wrap: anywhere; }
+.product:has(img:not([hidden])) { grid-template-columns: 72px minmax(0, 1fr) auto; }
+.product img { grid-row: 1 / 3; object-fit: contain; background: white; border-radius: 8px; }
+.product strong { grid-column: span 2; font-size: 13px; overflow-wrap: anywhere; }
 .product span { color: #9bf1db; font-weight: 700; }
 .summary { color: #9bf1db; font-size: 13px; padding: 4px 2px; }
 .product small { color: #c1cfee; }
@@ -71,6 +72,7 @@
   border-radius: 16px;
   padding: 5px;
 }
+.form input[type=file] { display: none; }
 .form input {
   flex: 1;
   min-width: 0;
@@ -81,9 +83,24 @@
   border: none;
 }
 .form button { background: #5048c8; border-radius: 12px; width: 40px; height: 40px; color: white; }
-.privacy { padding: 0 16px 12px; color: #b4c2dd; font-size: 11px; }
 .topic { background: #22304a; padding: 10px 14px; border-radius: 12px; }
 .topic summary { cursor: pointer; font-weight: 600; }
 .topic p { margin: 8px 0; white-space: pre-line; }
 .nav span { padding: 8px 4px; }
 .panel button:focus-visible, .topic summary:focus-visible { outline: 2px solid #afc4ff; }
+.form .attach { background: transparent; color: #464398; flex-shrink: 0; }
+.attachment { display: flex; margin: 4px 14px; align-items: center; gap: 10px; font-size: 13px; }
+.attachment img { width: 48px; height: 48px; object-fit: contain; border-radius: 6px; background: white; }
+.attachment button { margin-left:auto; padding: 8px; }
+.sent img { display:block; max-width:100%; width:100px; height:80px; object-fit:contain; border-radius:8px; margin:0 0 6px auto; background:white; }
+.contact { display:flex; flex-direction:column; gap:8px; font-size:13px; }
+.contact a, .contact button { display:flex; gap:6px; justify-content:center; align-items:center; text-decoration:none; padding:10px 6px; border-radius:12px; color:#fff; background:#303e5c; font-size:13px; }
+.contact a { background:#225953; }
+.contact button[type=submit] { background:#5148c9; flex:1; }
+.contact form, .contact label { display:flex; flex-direction:column; gap:6px; }
+.contact form { padding:10px; background:#1d2944; border-radius:12px; }
+.contact form > div { display:flex; gap:6px; }
+.contact input, .contact textarea { width:100%; box-sizing:border-box; background:#fff; color:#151d34; border:0; border-radius:8px; padding:8px; font:inherit; font-size:16px; }
+.contact small { font-size:11px; color:#d6ddff; }
+.contact p { margin:0; padding:8px; }
+.contact p[role=alert] { color:#ffc9c3; }

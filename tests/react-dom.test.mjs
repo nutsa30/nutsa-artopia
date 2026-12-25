@@ -67,7 +67,7 @@ test("chat keeps the original FAQ when the assistant is disabled", async () => {
     await React.act(async () => Simulate.click(document.querySelector(".chat-button")));
     assert.equal(document.querySelector(".chat-box form"), null);
     assert.ok(document.querySelector(".chat-box summary"));
-    assert.match(document.body.textContent, /info@artopia.ge/);
+    assert.match(document.body.textContent, /593 20 40 98/);
     assert.match(document.body.textContent, /თბილისში კურიერული მიწოდება/);
   } finally { await cleanup(); }
 });
@@ -87,12 +87,12 @@ test("chat uses store cards, short history, FAQ and recoverable error states", a
   const cleanup = await render(React.createElement(ChatWidget));
   try {
     await React.act(async () => Simulate.click(document.querySelector(".chat-button")));
-    assert.ok(document.querySelector(".chat-box input"));
+    assert.ok(document.querySelector(".chat-box input:not([type=file])"));
     assert.equal(calls.length, 0);
     assert.doesNotMatch(document.body.textContent, /აირჩიე ენა/);
-    assert.match(document.body.textContent, /OpenAI/);
+    assert.doesNotMatch(document.body.textContent, /OpenAI/);
     const submit = async (value) => {
-      await React.act(async () => Simulate.change(document.querySelector(".chat-box input"), { target: { value } }));
+      await React.act(async () => Simulate.change(document.querySelector(".chat-box input:not([type=file])"), { target: { value } }));
       await React.act(async () => Simulate.submit(document.querySelector(".chat-box form")));
     };
     await submit("ფუნჯები");
@@ -106,18 +106,62 @@ test("chat uses store cards, short history, FAQ and recoverable error states", a
     assert.match(document.body.textContent, /11:30/);
     await submit("ტილო");
     assert.match(document.querySelector('[role="alert"]').textContent, /ლიმიტი/);
-    assert.equal(document.querySelector(".chat-box input").value, "ტილო");
+    assert.equal(document.querySelector(".chat-box input:not([type=file])").value, "ტილო");
     await React.act(async () => Simulate.click(document.querySelector(".chat-box .close-btn")));
     assert.equal(document.querySelector(".chat-box").hidden, true);
     await React.act(async () => Simulate.click(document.querySelector(".chat-button")));
-    assert.equal(document.querySelector(".chat-box input").value, "ტილო");
+    assert.equal(document.querySelector(".chat-box input:not([type=file])").value, "ტილო");
     const menu = () => document.querySelector(".chat-box button:not(.chat-lang):not(.close-btn)");
     await React.act(async () => Simulate.click(menu()));
     assert.ok(document.querySelector(".chat-box summary"));
     await React.act(async () => Simulate.click(menu()));
     assert.equal(document.querySelector(".chat-box a").getAttribute("href"), "/products/brush-7");
     await React.act(async () => Simulate.click(document.querySelector(".chat-lang")));
-    assert.match(document.querySelector(".chat-box input").placeholder, /Ask/);
+    assert.match(document.querySelector(".chat-box input:not([type=file])").placeholder, /Ask/);
+  } finally { await cleanup(); }
+});
+
+test("chat attaches a photo only once, displays the catalog image and separates the callback", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    if (url.endsWith("/chat/status")) return Response.json({ enabled: true });
+    calls.push([url, init.body]);
+    if (url.endsWith("/chat/callback")) return Response.json({ sent:true });
+    return Response.json({ reply: "გადავამოწმოთ", needs_staff: true, products: [
+      { id:1, name:"აკვარელი", quantity:2, price:6.50, slug:"paint",
+        image:"https://res.cloudinary.com/shop/image/upload/v1/paint.jpg" },
+    ] });
+  };
+  const cleanup = await render(React.createElement(ChatWidget));
+  const change = async (el, value) => React.act(async () => Simulate.change(el, { target: { value } }));
+  const click = async el => React.act(async () => Simulate.click(el));
+  const submit = async form => React.act(async () => Simulate.submit(form));
+  try {
+    await click(document.querySelector(".chat-button"));
+    const picker = document.querySelector(".chat-box input[type=file]");
+    const file = new Blob(["fixture"], {type:"image/jpeg"});
+    await React.act(async () => Simulate.change(picker, {target:{files:[file]}}));
+    assert.equal(calls.length, 0);
+    assert.ok(document.querySelector('.chat-box img[alt="ფოტო"]'));
+    await submit(picker.form);
+    assert.ok(calls[0][1] instanceof FormData);
+    assert.equal(calls[0][1].get("image").size, file.size);
+    assert.match(document.querySelector(".chat-box a img").src, /w_240.*paint.jpg/);
+    assert.ok(document.querySelector('.chat-box a[href="tel:+995593204098"]'));
+    const button = [...document.querySelectorAll(".chat-box button")].find(b => b.textContent === "დამირეკეთ");
+    await click(button);
+    const phone = document.querySelector(".chat-box input[type=tel]");
+    assert.match(document.querySelector(".chat-box textarea").value, /აკვარელი/);
+    await change(phone,"599000000");
+    await change(document.querySelector(".chat-box textarea"),"აკვარელის ზომა");
+    await submit(phone.form);
+    assert.match(calls[1][0], /chat\/callback$/);
+    assert.deepEqual(JSON.parse(calls[1][1]), {phone:"599000000",topic:"აკვარელის ზომა",consent:true});
+    assert.match(document.querySelector(".chat-box [role=status]").textContent,/გაიგზავნა/);
+    await change(document.querySelector(".chat-box input[placeholder]"),"და ფუნჯი?");
+    await submit(picker.form);
+    assert.equal(typeof calls[2][1],"string");
+    assert.doesNotMatch(calls[2][1],/599000000|აკვარელის ზომა|base64/);
   } finally { await cleanup(); }
 });
 

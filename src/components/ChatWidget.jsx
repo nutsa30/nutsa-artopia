@@ -65,8 +65,8 @@ const DATA = {
     },
 
     contact: {
-      ka: "ელ-ფოსტა: info@artopia.ge\nმობილურის ნომერი: +995 593 20 40 98\nმობილურის ნომერი (სარეზერვო): +995 505 05 16 16",
-      en: "Mail: info@artopia.ge\nMobile number: +995 593 20 40 98\nMobile number (Backup): +995 505 05 16 16",
+      ka: "ელ-ფოსტა: info@artopia.ge\nმობილურის ნომერი: +995 593 20 40 98",
+      en: "Mail: info@artopia.ge\nMobile number: +995 593 20 40 98",
     },
   },
 };
