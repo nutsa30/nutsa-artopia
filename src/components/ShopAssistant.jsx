@@ -46,7 +46,12 @@ export default function ShopAssistant({ lang, answers, topics, available, open }
 
   useEffect(() => () => active.current?.abort(), []);
   useEffect(() => {
-    if (open && log.current) log.current.scrollTop = menu ? 0 : log.current.scrollHeight;
+    if (!open || !log.current) return;
+    const list = log.current;
+    const scroll = () => { list.scrollTop = menu ? 0 : list.scrollHeight; };
+    scroll();
+    const frame = requestAnimationFrame(scroll);
+    return () => cancelAnimationFrame(frame);
   }, [turns, pending, error, open, menu]);
   useEffect(() => {
     if (open && !menu && window.matchMedia?.("(pointer:fine)").matches) input.current?.focus();

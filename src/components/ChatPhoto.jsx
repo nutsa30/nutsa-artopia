@@ -31,5 +31,6 @@ export function ChatPhoto({ file, alt }) {
     setSrc(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
-  return src ? <img src={src} alt={alt} /> : null;
+  // Reserve the photo's space before the chat scrolls to the last action.
+  return <img src={src || undefined} alt={alt} style={{ visibility: src ? "visible" : "hidden" }} />;
 }
