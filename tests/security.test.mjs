@@ -14,6 +14,14 @@ test('CSP hashes exactly the trusted bootstrap, never injected arbitrary scripts
   for(const source of ['googletagmanager.com','res.cloudinary.com','google-analytics.com','www.google.com','kemsilab.com'])assert.ok(policy.includes(source));
 });
 
+test('Google Translate can use same-origin frames without opening frame-src to unrelated sites', async () => {
+  const policy = await securityPolicy(html);
+  const frames = policy.split('; ').find(rule => rule.startsWith('frame-src '));
+  assert.deepEqual(new Set(frames.split(' ').slice(1)), new Set([
+    "'self'", "https://www.google.com", "https://maps.google.com", "https://translate.google.com",
+  ]));
+});
+
 test('HTML security wrapper preserves statuses/canonical and API responses',async()=>{
   const input=new Response(html,{status:404,headers:{'content-type':'text/html','x-robots-tag':'noindex','etag':'invalidated'}});
   const output=await secureResponse(input);
