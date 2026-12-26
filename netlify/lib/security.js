@@ -15,7 +15,8 @@ export async function securityPolicy(html) {
     "img-src 'self' data: blob: https://res.cloudinary.com https://www.google.com https://www.gstatic.com https://fonts.gstatic.com https://*.googleusercontent.com https://translate.googleapis.com https://www.google-analytics.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "connect-src 'self' https://artopia-backend-2024-54872c79acdd.herokuapp.com https://res.cloudinary.com https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://region1.analytics.google.com https://www.google.com/g/collect https://stats.g.doubleclick.net https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com",
-    "frame-src https://www.google.com https://maps.google.com https://translate.google.com",
+    // Google Translate creates same-origin helper frames before translating the page.
+    "frame-src 'self' https://www.google.com https://maps.google.com https://translate.google.com",
     "form-action 'self' https://*.bog.ge https://ipay.ge",
     "frame-ancestors 'self' https://kemsilab.com https://www.kemsilab.com",
     "object-src 'none'", "base-uri 'self'", "worker-src 'self' blob:", "upgrade-insecure-requests",
