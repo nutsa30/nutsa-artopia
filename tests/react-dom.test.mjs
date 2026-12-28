@@ -329,7 +329,30 @@ test("GA context preserves client and session with a bounded fallback", async ()
   assert.deepEqual(await analytics.getGaContext(5), { client_id: "123.456", session_id: null });
 });
 
-test("checkout still starts one bank payment for two rapid submits", async () => {
+test("pickup only until Jan 4 in Tbilisi, including a checkout kept open at midnight", async t => {
+  let now = Date.parse("2027-01-03T19:59:59Z");
+  t.mock.method(Date, "now", () => now);
+  setupPayment("pending");
+  globalThis.fetch = async () => Response.json({ quantity: 10 });
+  const cleanup = await render(React.createElement(MemoryRouter, { initialEntries: ["/checkout"] },
+    React.createElement(CartProvider, null, React.createElement(Checkout))));
+  try {
+    const select = document.querySelector('[name="deliveryOption"]');
+    assert.equal(select.value, "storePickup");
+    assert.equal(select.disabled, true);
+    assert.equal(select.options.length, 1);
+    assert.match(document.body.textContent, /საკურიერო მომსახურება განახლდება 4 იანვარს/);
+    now = Date.parse("2027-01-03T20:00:00Z");
+    await React.act(async () => window.dispatchEvent(new window.Event("pageshow")));
+    assert.equal(select.disabled, false);
+    assert.ok(select.querySelector('option[value="courierDelivery"]'));
+    assert.equal(select.value, "storePickup");
+    assert.doesNotMatch(document.body.textContent, /საკურიერო მომსახურება განახლდება/);
+  } finally { await cleanup(); }
+});
+
+test("checkout still starts one bank payment for two rapid submits", async t => {
+  t.mock.method(Date, "now", () => Date.parse("2027-01-02T12:00:00Z"));
   setupPayment("pending");
   const calls = [];
   window.gtag = (_op, _id, key, receive) => { if (receive) receive(key === "client_id" ? "123.456" : "123456"); };
@@ -344,7 +367,7 @@ test("checkout still starts one bank payment for two rapid submits", async () =>
   const cleanup = await render(React.createElement(MemoryRouter, { initialEntries: ["/checkout"], future: { v7_startTransition: true, v7_relativeSplatPath: true } },
     React.createElement(CartProvider, null, React.createElement(Checkout))));
   try {
-    for (const [name, value] of Object.entries({ first_name: "Test", last_name: "Fixture", email: "fixture@example.invalid", phone: "000", deliveryOption: "storePickup" })) {
+    for (const [name, value] of Object.entries({ first_name: "Test", last_name: "Fixture", email: "fixture@example.invalid", phone: "000" })) {
       await React.act(async () => { Simulate.change(document.querySelector(`[name="${name}"]`), { target: { name, value } }); });
     }
     await React.act(async () => {
@@ -354,6 +377,8 @@ test("checkout still starts one bank payment for two rapid submits", async () =>
     });
     assert.equal(calls.length, 1);
     assert.equal(calls[0].ga4_mode, "server");
+    assert.equal(calls[0].formData.deliveryOption, "storePickup");
+    assert.equal(calls[0].totals.delivery_fee, 0);
     assert.equal(calls[0].totals.total, 41);
     assert.equal(calls[0].ga_session_id, "123456");
     assert.equal(JSON.parse(sessionStorage.getItem("payment_reference")).state, "fixture-state");
@@ -362,7 +387,8 @@ test("checkout still starts one bank payment for two rapid submits", async () =>
 
 for (const price of [0.01, 1, 19.99]) {
   for (const deliveryOption of ["storePickup", "courierDelivery"]) {
-    test(`checkout accepts ${price} GEL with ${deliveryOption}`, async () => {
+    test(`checkout accepts ${price} GEL with ${deliveryOption}`, async t => {
+      t.mock.method(Date, "now", () => Date.parse("2027-01-04T00:00:00+04:00"));
       setupPayment("pending");
       localStorage.setItem("artopia.cart.v1", JSON.stringify([{ ...cart[0], price }]));
       const calls = [];
@@ -408,7 +434,8 @@ async function chooseDistrict(name, search = "") {
   assert.equal(document.querySelector('[role="listbox"]'), null, "the list closes after a choice");
 }
 
-test("checkout: a searched suburb costs the suburb tariff, a village the village tariff", async () => {
+test("checkout: a searched suburb costs the suburb tariff, a village the village tariff", async t => {
+  t.mock.method(Date, "now", () => Date.parse("2027-01-04T00:00:00+04:00"));
   setupPayment("pending");
   localStorage.setItem("artopia.cart.v1", JSON.stringify([{ ...cart[0], price: 10 }]));
   const calls = [];
