@@ -95,17 +95,37 @@ const LBL = {
   engravingLimit: `ერთ შეკვეთაში მაქსიმუმ ${MAX_ENGRAVED_UNITS} გრავირებული ნივთია — მეტის შესაკვეთად დაგვიკავშირდით.`,
 };
 
+const COURIER_RESUMES_AT = Date.parse("2027-01-04T00:00:00+04:00");
+
 const Checkout = () => {
   const { cartItems, updateQuantity, removeFromCart, refreshPrices } = useCart();
   const navigate = useNavigate();
   const T = LBL;
+  const [pickupOnly, setPickupOnly] = useState(() => Date.now() < COURIER_RESUMES_AT);
+  useEffect(() => {
+    if (!pickupOnly) return;
+    // Re-enable the option even if checkout stays open across Tbilisi midnight.
+    let timer;
+    const check = () => {
+      const remaining = COURIER_RESUMES_AT - Date.now();
+      if (remaining <= 0) setPickupOnly(false);
+      else timer = setTimeout(check, Math.min(remaining, 86400000));
+    };
+    check();
+    window.addEventListener("pageshow", checkOnReturn);
+    function checkOnReturn() { clearTimeout(timer); check(); }
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pageshow", checkOnReturn);
+    };
+  }, [pickupOnly]);
 
   const [formData, setFormData] = useState({
     first_name: "",
     last_name: "",
     email: "",
     phone: "",
-    deliveryOption: "",
+    deliveryOption: pickupOnly ? "storePickup" : "",
     paymentMethod: "card",
     coupon_code: "",
     comment: "",
@@ -250,13 +270,6 @@ const Checkout = () => {
       promoActive ? couponDiscountFor(promoEligibleSubtotal, promo.percent) : 0,
     [promoActive, promo.percent, promoEligibleSubtotal]
   );
-
-  const deliveryOptions = useMemo(() => {
-    return [
-      { value: "storePickup", label: "ადგილზე აღება" },
-      { value: "courierDelivery", label: "კურიერული მომსახურება" },
-    ];
-  }, []);
 
   useEffect(() => {
     let ignore = false;
@@ -511,7 +524,7 @@ const Checkout = () => {
 
             {hasEngraving && (
               <div className={styles.promoScopeNote} style={{ color: "#fde68a", borderColor: "rgba(253,230,138,.4)", background: "rgba(253,230,138,.08)" }}>
-                <ClockIcon /> {T.engravingNotice}
+                <ClockIcon /> {pickupOnly ? `გრავირებული ნივთის დამზადებას სჭირდება ${PRODUCTION_LABEL}. შეკვეთას სრულად მიიღებთ მაღაზიაში დამზადების შემდეგ.` : T.engravingNotice}
               </div>
             )}
 
@@ -804,6 +817,8 @@ const Checkout = () => {
 
         <select
           name="deliveryOption"
+          disabled={pickupOnly}
+          aria-label={T.deliveryOption}
           value={formData.deliveryOption}
           onChange={(e) => {
             handleChange(e);
@@ -816,13 +831,16 @@ const Checkout = () => {
           className={styles.input}
           required
         >
-          <option value="">{T.deliveryOption}</option>
-          {deliveryOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
+          {!pickupOnly && <option value="">{T.deliveryOption}</option>}
+          <option value="storePickup">ადგილზე აღება</option>
+          {!pickupOnly && <option value="courierDelivery">კურიერული მომსახურება</option>}
         </select>
+
+        {pickupOnly && (
+          <div className={styles.promoScopeNote} role="status">
+            ამჟამად შეკვეთის მიღება შესაძლებელია მხოლოდ მაღაზიაში. საკურიერო მომსახურება განახლდება 4 იანვარს.
+          </div>
+        )}
 
         {formData.deliveryOption === "storePickup" && (
           <div style={{ background: "rgba(59,130,246,.1)", border: "1px solid rgba(59,130,246,.35)", borderRadius: 12, padding: "10px 14px", fontSize: 13, color: "#bfdbfe", margin: "7px 0" }}>
